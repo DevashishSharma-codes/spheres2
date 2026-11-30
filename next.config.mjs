@@ -1,7 +1,8 @@
-import type { NextConfig } from "next";
+// Plain JavaScript on purpose: some hosts (like ours, on an older Linux) can't run Next's native
+// compiler, and then Next can't load a next.config.ts. A .mjs config needs no compiling.
 
-const nextConfig: NextConfig = {
-  /* config options here */
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // These are sections of the landing page, so old links go there.

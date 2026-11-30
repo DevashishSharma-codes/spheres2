@@ -44,3 +44,7 @@ next-env.d.ts
 # and for the web. The site uses the compressed copies in public/hero/ instead.
 /21spheres-explainer-4K60-new-audio.mp4
 /public/21spheres-explainer-4K60-new-audio.mp4
+
+# Temporary files some hosts create while compiling a TypeScript Next config
+*.next.config.*
+next.config.compiled.js
