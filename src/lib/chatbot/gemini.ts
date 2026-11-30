@@ -33,8 +33,8 @@ const API = "https://generativelanguage.googleapis.com/v1beta/models";
 export class ChatUnavailableError extends Error {}
 
 function apiKey() {
-  const key = process.env.Gemini_api_key ?? process.env.GEMINI_API_KEY;
-  if (!key) throw new ChatUnavailableError("The Gemini API key is not set (Gemini_api_key in .env).");
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new ChatUnavailableError("The Gemini API key is not set (GEMINI_API_KEY in .env).");
   return key;
 }
 
