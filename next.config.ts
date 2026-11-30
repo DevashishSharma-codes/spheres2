@@ -16,14 +16,6 @@ const nextConfig: NextConfig = {
       { source: "/portfolio", destination: "/case-studies", permanent: true },
     ];
   },
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
 };
 
 export default nextConfig;
