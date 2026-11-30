@@ -112,7 +112,7 @@ export const ABOUT_CARDS: AboutCard[] = [
       "Our mission is to make advanced technology accessible, relevant and useful to the businesses that need it. Through thoughtful engineering, applied artificial intelligence and a deep understanding of business requirements, we build solutions that improve how organisations operate, make decisions and grow. We are committed to delivering work that goes beyond implementation — work that creates real value for the people who rely on it.",
     ],
     highlights: ["Pragmatic", "Discerning", "Resourceful", "Consequential"],
-    image: "/about/about_us_new/our-mission.webp",
+    image: "/about/about_us_new/our-mission-people-technology.webp",
     imageAspect: "16 / 9",
   },
   {
@@ -125,7 +125,7 @@ export const ABOUT_CARDS: AboutCard[] = [
       "To build a smarter, more connected world where artificial intelligence drives sustainable progress, expands human potential and creates new possibilities for businesses and communities.",
     ],
     highlights: ["Foresighted", "Human-centric", "Boundless", "Enlightening"],
-    image: "/about/about_us_new/our-vision.webp",
+    image: "/about/about_us_new/our-vision-human-ai.webp",
     imageAspect: "16 / 9",
   },
 ];
