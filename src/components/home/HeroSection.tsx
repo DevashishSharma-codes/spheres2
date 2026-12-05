@@ -1,9 +1,21 @@
 "use client";
 
 import { useRef, useEffect, useState } from "react";
+import { preload } from "react-dom";
 import Link from "next/link";
 import { Play } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+
+/* The hero photo, pre-rendered from the 4096px master (public/product-hero-bg.png) at six widths in
+   AVIF and WebP, with its brightness/contrast grade baked in. Each screen downloads only the width it
+   needs, at visually lossless quality, instead of the 8.5 MB PNG. The photo is 3:2 and covers the
+   screen, so on a screen taller than 3:2 (phones, tablets) it is drawn 150vh wide, not 100vw. */
+const HERO_WIDTHS = [640, 960, 1280, 1920, 2560, 3840];
+const heroSrcSet = (format: "avif" | "webp") => HERO_WIDTHS.map((w) => `/hero/hero-bg-${w}.${format} ${w}w`).join(", ");
+const HERO_SIZES = "(min-aspect-ratio: 3/2) 100vw, 150vh";
+/* A 32px copy of the photo, blurred, inlined so the hero shows its colours on the very first paint. */
+const HERO_PLACEHOLDER =
+  "url(data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAAAwBACdASogABUAPrFIoEmnJCMhMBgMAOAWCWMAyNQ0b2pwv+AMnd/5VAAA/vxGL8YW5Yg5Y2mx7xfSCtvsZrOpuDdMNfRKf1CjjcLwAAA=)";
 
 const ROTATING_WORDS = ["Products", "Startups", "Tools", "Companies"];
 
@@ -27,6 +39,15 @@ const FILM_GRAIN_CSS = `
 `;
 
 export function HeroSection() {
+  // Ask for the photo in the document's <head>, before scripts and styles, so it arrives first.
+  preload("/hero/hero-bg-1920.avif", {
+    as: "image",
+    type: "image/avif",
+    fetchPriority: "high",
+    imageSrcSet: heroSrcSet("avif"),
+    imageSizes: HERO_SIZES,
+  });
+
   const sectionRef = useRef<HTMLElement>(null);
   const [wordIdx, setWordIdx] = useState(0);
 
@@ -55,13 +76,24 @@ export function HeroSection() {
       className="hero relative z-10 w-full min-h-screen h-[100dvh] bg-black text-white flex flex-col justify-end overflow-hidden select-none font-['Manrope','Inter',sans-serif]"
     >
       {/* LAYER 0: HERO BACKGROUND IMAGE */}
-      <img
-        src="/product-hero-bg.png"
-        alt="21 Spheres - Turning Ideas into real Products"
-        loading="eager"
-        fetchPriority="high"
-        className="hero-bg absolute inset-0 w-full h-full object-cover object-top brightness-[0.97] contrast-[1.08] z-0 pointer-events-none select-none"
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 z-0 bg-cover bg-top"
+        style={{ backgroundImage: HERO_PLACEHOLDER }}
       />
+      <picture>
+        <source type="image/avif" srcSet={heroSrcSet("avif")} sizes={HERO_SIZES} />
+        <source type="image/webp" srcSet={heroSrcSet("webp")} sizes={HERO_SIZES} />
+        <img
+          src="/hero/hero-bg-1920.webp"
+          alt="21 Spheres - Turning Ideas into real Products"
+          width={4096}
+          height={2731}
+          loading="eager"
+          fetchPriority="high"
+          className="hero-bg absolute inset-0 w-full h-full object-cover object-top z-0 pointer-events-none select-none"
+        />
+      </picture>
 
       {/* LAYER 1: FINE FILM GRAIN. Larger than the hero, so moving it never shows an edge */}
       <style href="hero-film-grain" precedence="default">{FILM_GRAIN_CSS}</style>

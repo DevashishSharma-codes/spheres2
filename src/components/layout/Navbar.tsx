@@ -131,7 +131,9 @@ export function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
-    const handleScroll = () => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
       setScrolled(window.scrollY > 40);
 
       // On homepage, track when viewing specific sections
@@ -173,13 +175,18 @@ export function Navbar() {
         setActiveSection("");
       }
     };
+    // Scroll fires many times a frame on phones; measure the sections once per frame at most.
+    const handleScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
 
-    handleScroll();
+    update();
     const timer = setTimeout(handleScroll, 120);
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", handleScroll, { passive: true });
     window.addEventListener("hashchange", handleScroll, { passive: true });
     return () => {
+      cancelAnimationFrame(frame);
       clearTimeout(timer);
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleScroll);
@@ -225,13 +232,13 @@ export function Navbar() {
                   ? "bg-[rgba(18,18,22,0.42)] backdrop-blur-2xl border-b border-white/[0.10] shadow-[0_4px_30px_rgba(0,0,0,0.35)]"
                   : "bg-transparent border-b border-transparent"
                 : // Frosted white, as over the intro video (light for most of its length)
-                  "bg-white/80 backdrop-blur-xl border-b border-[#DADADD]/70 shadow-[0_4px_20px_rgba(0,0,0,0.03)]"
+                  "bg-white/80 backdrop-blur-xl max-sm:backdrop-blur-md border-b border-[#DADADD]/70 shadow-[0_4px_20px_rgba(0,0,0,0.03)]"
             }`
           : `sticky top-0 ${
               isDarkPage
-                ? "bg-[rgba(18,18,22,0.55)] backdrop-blur-xl backdrop-saturate-150 border-b border-white/[0.10]"
+                ? "bg-[rgba(18,18,22,0.55)] backdrop-blur-xl max-sm:backdrop-blur-md backdrop-saturate-150 border-b border-white/[0.10]"
                 : scrolled
-                ? "bg-white/80 backdrop-blur-xl border-b border-[#DADADD]/70 shadow-[0_4px_20px_rgba(0,0,0,0.03)]"
+                ? "bg-white/80 backdrop-blur-xl max-sm:backdrop-blur-md border-b border-[#DADADD]/70 shadow-[0_4px_20px_rgba(0,0,0,0.03)]"
                 : "bg-white border-b border-[#DADADD]/60"
             }`
       }`}

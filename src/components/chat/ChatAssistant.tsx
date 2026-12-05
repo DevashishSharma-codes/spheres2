@@ -151,7 +151,9 @@ export function ChatAssistant() {
     let lastY = window.scrollY;
     let scrollingUp = false;
 
+    let frame = 0;
     const update = () => {
+      frame = 0;
       const y = window.scrollY;
       if (Math.abs(y - lastY) > 4) {
         scrollingUp = y < lastY;
@@ -160,23 +162,27 @@ export function ChatAssistant() {
       setLauncherShown(!(home && y < 6));
       setTopShown(!footerInView && y > window.innerHeight * 1.8 && (!tight.matches || scrollingUp));
     };
+    // Once a frame at most, however often the scroll fires
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
 
     const footer = document.querySelector("footer");
     const observer = footer
       ? new IntersectionObserver(([entry]) => {
           footerInView = entry.isIntersecting;
-          update();
+          schedule();
         })
       : null;
     if (footer && observer) observer.observe(footer);
-    const frame = requestAnimationFrame(update);
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
     return () => {
       cancelAnimationFrame(frame);
       observer?.disconnect();
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
     };
   }, [pathname]);
 
@@ -433,7 +439,7 @@ export function ChatAssistant() {
           away while it's open. Hovering a button stretches it out into a pill that says what it does. */}
       <div
         aria-hidden={!launcherVisible || undefined}
-        className={`fixed bottom-3 right-3 z-[70] flex flex-col rounded-full border border-white/80 bg-white/55 p-1 shadow-[0_18px_40px_-14px_rgba(40,30,90,.45),0_2px_6px_rgba(40,30,90,.08),inset_0_1px_0_rgba(255,255,255,.6)] backdrop-blur-xl transition-[opacity,transform] duration-300 motion-reduce:transition-none sm:bottom-4 sm:right-4 sm:p-[5px] ${
+        className={`fixed bottom-3 right-3 z-[70] flex flex-col rounded-full border border-white/80 bg-white/55 p-1 shadow-[0_18px_40px_-14px_rgba(40,30,90,.45),0_2px_6px_rgba(40,30,90,.08),inset_0_1px_0_rgba(255,255,255,.6)] backdrop-blur-xl max-sm:backdrop-blur-md transition-[opacity,transform] duration-300 motion-reduce:transition-none sm:bottom-4 sm:right-4 sm:p-[5px] ${
           launcherVisible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
         } ${open ? "max-sm:pointer-events-none max-sm:opacity-0" : ""}`}
       >

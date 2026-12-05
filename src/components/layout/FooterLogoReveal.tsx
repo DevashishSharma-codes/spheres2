@@ -40,18 +40,24 @@ export function FooterLogoReveal({ className = "" }: { className?: string }) {
     const logo = logoRef.current;
     if (!logo) return;
 
+    let frame = 0;
     const check = () => {
+      frame = 0;
       const { top, height } = logo.getBoundingClientRect();
       const onScreen = (window.innerHeight - top) / height;
       setOpen((isOpen) => (isOpen ? onScreen > CLOSE_AT : onScreen >= OPEN_AT));
     };
 
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
     const observer = new ResizeObserver(check);
     observer.observe(logo);
-    window.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("scroll", schedule, { passive: true });
     return () => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
-      window.removeEventListener("scroll", check);
+      window.removeEventListener("scroll", schedule);
     };
   }, []);
 

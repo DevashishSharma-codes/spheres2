@@ -36,6 +36,11 @@ function windowBox(): Box {
   return { x: window.innerWidth - margin - chat - w, y: window.innerHeight - margin - h, w, h, r: 16 };
 }
 
+const anchorBox = (el: HTMLElement): Box => {
+  const rect = el.getBoundingClientRect();
+  return { x: rect.left, y: rect.top, w: rect.width, h: rect.height, r: rect.height / 2 };
+};
+
 const closedBefore = () => {
   try {
     return sessionStorage.getItem("intro-mini-closed") === "1";
@@ -65,6 +70,11 @@ export function FloatingIntroVideo() {
   const anchorRef = useRef<HTMLElement | null>(null);
   const footerInView = useRef(false);
   const placed = useRef(false); // the very first placement is instant; every later move is a flight
+  /* Where the current flight started. Frozen for the flight, so the glide doesn't chase the hero
+     button as the page scrolls under it (on phones the scroll runs ahead of script, which made the
+     pill judder); at rest on the hero it follows the button live. */
+  const flightStart = useRef<Box | null>(null);
+  const shownRef = useRef(false);
 
   const progress = useMotionValue(0); // 0 = the hero button, 1 = the window
   const visibility = useMotionValue(0); // fades the whole thing in and out
@@ -77,8 +87,8 @@ export function FloatingIntroVideo() {
     if (!shell) return;
     const p = progress.get();
     const end = windowBox();
-    const anchor = anchorRef.current?.getBoundingClientRect();
-    const start: Box = anchor ? { x: anchor.left, y: anchor.top, w: anchor.width, h: anchor.height, r: anchor.height / 2 } : end;
+    const anchor = anchorRef.current ? flightStart.current ?? anchorBox(anchorRef.current) : null;
+    const start: Box = anchor ?? end;
 
     const x = lerp(start.x, end.x, p);
     const y = lerp(start.y, end.y, p) - (anchor ? ARC * Math.sin(Math.PI * p) : 0);
@@ -101,6 +111,18 @@ export function FloatingIntroVideo() {
 
   }, [progress, visibility]);
 
+  const syncVideo = useCallback(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const play = progress.get() >= 0.999 && shownRef.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (play && video.paused) {
+      video.muted = true;
+      video.play().catch(() => undefined);
+    } else if (!play && !video.paused) {
+      video.pause();
+    }
+  }, [progress]);
+
   // A new page starts fresh: its first placement is instant again. (Declared before the effect below,
   // so it runs first.)
   useEffect(() => {
@@ -118,11 +140,12 @@ export function FloatingIntroVideo() {
     let target = -1;
     let shown = -1;
     const flights: { stop: () => void }[] = [];
-    const go = (value: MotionValue<number>, to: number, options: object) => {
-      flights.push(animate(value, to, reduce ? { duration: 0 } : options));
+    const go = (value: MotionValue<number>, to: number, options: object, onComplete?: () => void) => {
+      flights.push(animate(value, to, { ...(reduce ? { duration: 0 } : options), onComplete }));
     };
 
     const update = () => {
+      frame = 0;
       const scrolled = window.scrollY >= SCROLL_TRIGGER;
       const isClosed = closedBefore();
       // Where it should be: the hero button at the top, the window once scrolled
@@ -130,58 +153,64 @@ export function FloatingIntroVideo() {
       // Whether it should be seen at all
       const nextShown = hasAnchor ? !scrolled || (!isClosed && !footerInView.current) : scrolled && !isClosed && !footerInView.current;
       if (nextTarget !== target) {
-        go(progress, nextTarget, placed.current ? FLIGHT : { duration: 0 });
+        // A flight turned around mid-air keeps its start, so the path stays continuous.
+        if (anchorRef.current && !flightStart.current && placed.current) flightStart.current = anchorBox(anchorRef.current);
+        go(progress, nextTarget, placed.current ? FLIGHT : { duration: 0 }, () => {
+          flightStart.current = null;
+          paint();
+        });
         placed.current = true;
         target = nextTarget;
       }
       if (Number(nextShown) !== shown) {
         shown = Number(nextShown);
+        shownRef.current = nextShown;
         go(visibility, shown, { duration: 0.35, ease: "easeOut" });
+        syncVideo();
       }
       setInteractive(nextShown);
-      paint();
+      // Settled in the corner, scrolling changes nothing about the window, so there's nothing to paint.
+      if (progress.get() < 1 || flightStart.current) paint();
+    };
+    // Scroll and resize can fire several times a frame; do the work once, at the start of the next one.
+    let frame = 0;
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
     };
 
     const footer = document.querySelector("footer");
     const observer = footer
       ? new IntersectionObserver(([entry]) => {
           footerInView.current = entry.isIntersecting;
-          update();
+          schedule();
         })
       : null;
     if (footer && observer) observer.observe(footer);
 
     const stopProgress = progress.on("change", paint);
     const stopVisibility = visibility.on("change", paint);
-    const frame = requestAnimationFrame(update);
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
     return () => {
       cancelAnimationFrame(frame);
       flights.forEach((flight) => flight.stop());
       stopProgress();
       stopVisibility();
       observer?.disconnect();
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      flightStart.current = null;
       document.documentElement.removeAttribute("data-intro-morph");
     };
-  }, [onIntroPage, pathname, closed, paint, progress, visibility]);
+  }, [onIntroPage, pathname, closed, paint, progress, visibility, syncVideo]);
 
-  // The video plays, silently, only once it can be seen
+  // The video plays, silently, once the window has landed in the corner (not mid-flight, where
+  // starting the download and decoder would cost frames), and pauses whenever it is out of sight.
   useEffect(() => {
     if (onIntroPage) return;
-    return progress.on("change", (p) => {
-      const video = videoRef.current;
-      if (!video) return;
-      if (p > 0.5 && video.paused && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        video.muted = true;
-        video.play().catch(() => undefined);
-      } else if (p <= 0.5 && !video.paused) {
-        video.pause();
-      }
-    });
-  }, [onIntroPage, progress]);
+    return progress.on("change", syncVideo);
+  }, [onIntroPage, progress, syncVideo]);
 
   const close = () => {
     try {
@@ -199,7 +228,7 @@ export function FloatingIntroVideo() {
       ref={shellRef}
       data-intro-float=""
       aria-hidden={!interactive}
-      className={`group fixed left-0 top-0 z-[60] overflow-hidden border opacity-0 shadow-[0_18px_40px_-14px_rgba(40,30,90,.45),0_2px_6px_rgba(40,30,90,.08),inset_0_1px_0_rgba(255,255,255,.6)] backdrop-blur-xl will-change-transform ${
+      className={`group fixed left-0 top-0 z-[60] overflow-hidden border opacity-0 shadow-[0_18px_40px_-14px_rgba(40,30,90,.45),0_2px_6px_rgba(40,30,90,.08),inset_0_1px_0_rgba(255,255,255,.6)] backdrop-blur-xl [contain:layout_paint_style] will-change-transform max-sm:backdrop-blur-md ${
         interactive ? "" : "pointer-events-none"
       }`}
     >

@@ -37,11 +37,27 @@ export function FooterThemeSync() {
 
     sync();
     // Page changes: pages arriving, leaving, or being hidden and shown again.
-    const observer = new MutationObserver(schedule);
+    /* Animations write inline styles every frame (transforms, opacity), and each re-check measures the
+       page, so a style change only counts when it shows or hides something (a page being hidden
+       is a display: none written into its style). */
+    const hides = (style: string | null) => Boolean(style && /display:\s*none|visibility:\s*hidden/.test(style));
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        if (
+          record.type === "childList" ||
+          record.attributeName !== "style" ||
+          hides(record.oldValue) !== hides((record.target as Element).getAttribute("style"))
+        ) {
+          schedule();
+          return;
+        }
+      }
+    });
     observer.observe(body, {
       subtree: true,
       childList: true,
       attributes: true,
+      attributeOldValue: true,
       attributeFilter: ["style", "hidden", "data-footer-dark", "data-no-footer-cone"],
     });
     return () => {
