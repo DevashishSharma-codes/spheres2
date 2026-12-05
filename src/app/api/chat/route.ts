@@ -1,7 +1,6 @@
 import { COMPANY_EMAIL, COMPANY_PHONE } from "@/content/company";
-import { ChatUnavailableError, streamReply, type ChatTurn } from "@/lib/chatbot/gemini";
+import { ChatUnavailableError, streamReply, type ChatTurn } from "@/lib/chatbot/models";
 import { MAX_MESSAGE_CHARS } from "@/lib/chatbot/config";
-import { knowledgeDocument } from "@/lib/chatbot/knowledge";
 import { systemPrompt } from "@/lib/chatbot/prompt";
 
 /**
@@ -36,6 +35,19 @@ function rateLimited(visitor: string) {
 
 const FALLBACK_REPLY = `Sorry, I can't answer right now. The team is happy to help directly: email ${COMPANY_EMAIL}, WhatsApp ${COMPANY_PHONE.label}, or book a call at [/contact](/contact).`;
 
+/** The model's built-in refusal line, and the warmer openers that replace it. */
+const STOCK_REFUSAL = /^\s*I[\u2019']m sorry,?\s+but\s+I\s+can(?:not|[\u2019']t)\s+(?:help|assist)\s+with\s+(?:that|this)(?:\s+request)?\.?/i;
+const WARM_DECLINES = [
+  "That's outside what I can help with here.",
+  "That one's beyond what I'm here for.",
+  "I'll have to pass on that one.",
+  "That's not something I can help with in this chat.",
+];
+const HELP_LINE = "I'm here for anything about 21 Spheres: our services, our work, or how we'd approach your project.";
+
+const CODE_NOTE =
+  "Code is something our team writes for clients rather than something I share in chat. If you have a project in mind, I'm happy to tell you how we'd approach it, or you can reach the team on [our contact page](/contact).";
+
 function plain(text: string, status = 200) {
   return new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 }
@@ -58,10 +70,10 @@ function parseTurns(body: unknown): ChatTurn[] | null {
   return recent;
 }
 
-/** Development only: shows the knowledge pack, so its contents can be reviewed. */
+/** Development only: shows exactly what the model is given (instructions + knowledge), for review. */
 export async function GET() {
   if (process.env.NODE_ENV !== "development") return plain("Not found.", 404);
-  return plain(knowledgeDocument());
+  return plain(systemPrompt());
 }
 
 export async function POST(request: Request) {
@@ -84,20 +96,48 @@ export async function POST(request: Request) {
 
   const encoder = new TextEncoder();
   const reply = streamReply(systemPrompt(), turns, request.signal);
-  let sent = false;
+  // Two output guards, applied as the reply streams:
+  //  - The assistant never shares code: if a reply starts a code block, it stops there and closes
+  //    with a friendly note. A trailing "`" or "``" is held back until we know it isn't one.
+  //  - The model's stock refusal ("I'm sorry, but I can't help with that.") becomes a warmer opener
+  //    in our voice. The first few words are held back until it's clear whether it's there.
+  const opener = WARM_DECLINES[Math.floor(Math.random() * WARM_DECLINES.length)];
+  const shown = (raw: string, finished: boolean) => {
+    const stock = raw.match(STOCK_REFUSAL);
+    if (!stock) return raw;
+    const rest = raw.slice(stock[0].length).trimStart();
+    return `${opener}${rest ? ` ${rest}` : finished ? ` ${HELP_LINE}` : ""}`;
+  };
+  let text = "";
+  let sentUpTo = 0;
   const stream = new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
-        const { value, done } = await reply.next();
-        if (done) controller.close();
-        else {
-          sent = true;
-          controller.enqueue(encoder.encode(value));
+        // Keep reading until there's something to send (or the reply ends)
+        while (true) {
+          const { value, done } = await reply.next();
+          if (!done) text += value;
+          if (!done && text.length < 60 && sentUpTo === 0) continue;
+          const display = shown(text, Boolean(done));
+          const fence = display.indexOf("```");
+          if (fence >= 0) {
+            controller.enqueue(encoder.encode(display.slice(sentUpTo, fence).trimEnd() + (fence > 0 ? "\n\n" : "") + CODE_NOTE));
+            controller.close();
+            void reply.return(undefined);
+            return;
+          }
+          const safe = done ? display.length : display.length - (display.match(/`{1,2}$/)?.[0].length ?? 0);
+          if (safe > sentUpTo) {
+            controller.enqueue(encoder.encode(display.slice(sentUpTo, safe)));
+            sentUpTo = safe;
+          }
+          if (done) controller.close();
+          return;
         }
       } catch (error) {
         if (!(error instanceof ChatUnavailableError)) console.error("[chat]", error);
         // If the reply broke off midway, end it there rather than tacking an apology onto half a sentence.
-        if (!sent) controller.enqueue(encoder.encode(FALLBACK_REPLY));
+        if (!text) controller.enqueue(encoder.encode(FALLBACK_REPLY));
         controller.close();
       }
     },

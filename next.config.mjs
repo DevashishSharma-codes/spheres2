@@ -15,6 +15,8 @@ const nextConfig = {
       { source: "/industries/:slug", destination: "/#:slug", permanent: true },
       { source: "/testimonials", destination: "/#testimonials", permanent: false },
       { source: "/portfolio", destination: "/case-studies", permanent: true },
+      // The sitemap lives at /sitemap.xml; /sitemap is a friendly address for it.
+      { source: "/sitemap", destination: "/sitemap.xml", permanent: true },
     ];
   },
 };

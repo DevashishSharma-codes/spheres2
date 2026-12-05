@@ -26,7 +26,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...SERVICES_CONTENT.services.map(({ id }) => ({ url: `${SITE_URL}/services/${id}` })),
     { url: `${SITE_URL}/case-studies` },
     { url: `${SITE_URL}/insights`, lastModified: new Date(newestArticle) },
+    { url: `${SITE_URL}/insights/founders-note` },
     ...articles,
+    { url: `${SITE_URL}/intro` },
     { url: `${SITE_URL}/contact` },
   ];
 }

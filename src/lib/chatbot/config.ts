@@ -24,7 +24,8 @@ const OWN_CHANNELS = [
 export type SafeLink = { kind: "internal" | "external"; href: string } | null;
 
 export function safeLink(href: string): SafeLink {
-  const url = href.trim();
+  // A full link to our own site ("https://www.21spheres.com/insights/…") becomes an in-site path
+  const url = href.trim().replace(/^https?:\/\/(www\.)?21spheres\.com(?=\/|$)/i, "") || "/";
   if (/^\/(?!\/)/.test(url)) return { kind: "internal", href: url };
   if (OWN_CHANNELS.some((pattern) => pattern.test(url))) return { kind: "external", href: url };
   return null;
