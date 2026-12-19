@@ -9,6 +9,7 @@ import { TestimonialsLandingSection } from "@/components/testimonials/Testimonia
 import { InsightsLandingSection } from "@/components/insights/InsightsLandingSection";
 import { JourneySection } from "@/components/home/JourneySection";
 import { SectionMetadata } from "@/components/seo/SectionMetadata";
+import { AnniversaryPopup } from "@/components/home/AnniversaryPopup";
 import { HOME_DESCRIPTION, HOME_TITLE, pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -22,6 +23,9 @@ export default function HomePage() {
   return (
     <div className="flex flex-col min-h-screen">
       <SectionMetadata />
+
+      {/* 4th anniversary: free first consultation */}
+      <AnniversaryPopup />
 
       {/* Hero Section matching exact reference screenshot & purple wave video */}
       <HeroSection />
