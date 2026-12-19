@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
 import { ArrowUp, Cpu, MousePointer2, Rocket, RotateCcw, Workflow, X, type LucideIcon } from "lucide-react";
@@ -24,8 +24,8 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 /** The footer logo's easing, so the logo plays exactly as it does there. */
 const LOGO_EASE = [0.65, 0, 0.25, 1] as const;
 
-/* The film: six scenes, then the end card with the offer. Durations in ms. */
-const SCENE_DURATIONS = [2300, 3100, 2600, 2300, 2900, 3900];
+/* The film: seven scenes, then the end card with the offer. Durations in ms. */
+const SCENE_DURATIONS = [2300, 3100, 2600, 2300, 2900, 3900, 3600];
 const END = SCENE_DURATIONS.length;
 const FILM_MS = SCENE_DURATIONS.reduce((sum, ms) => sum + ms, 0);
 const SCENE_STARTS = SCENE_DURATIONS.map((_, i) => SCENE_DURATIONS.slice(0, i).reduce((sum, ms) => sum + ms, 0));
@@ -457,7 +457,7 @@ function DitherField() {
   return <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full [image-rendering:pixelated]" />;
 }
 
-function HalftoneScene() {
+function HalftoneScene({ onNext }: { onNext: () => void }) {
   return (
     <motion.div {...sceneMotion} className="absolute inset-0">
       <DitherField />
@@ -472,7 +472,7 @@ function HalftoneScene() {
         </div>
 
         {/* A chat box below the word: the visitor's question types in, the pointer clicks send, and
-            the film cuts to the answer on the end card */}
+            the popper goes off with the answer */}
         <motion.div
           className="mt-[6cqw] flex w-[84cqw] items-center justify-between gap-[2cqw] rounded-[4cqw] border border-[#7057D9]/30 bg-white/90 py-[1.6cqw] pl-[4cqw] pr-[1.6cqw] text-left shadow-[0_24px_50px_-22px_rgba(57,47,111,.55)] backdrop-blur-xl md:mt-[2.6cqw] md:w-[40cqw] md:gap-[0.8cqw] md:rounded-[1.5cqw] md:py-[0.6cqw] md:pl-[1.6cqw] md:pr-[0.6cqw]"
           initial={{ opacity: 0, y: 14, scale: 0.96 }}
@@ -482,7 +482,10 @@ function HalftoneScene() {
           <Typed text={CHAT_QUESTION} delay={CHAT_TYPE_AT} className={`text-[3.3cqw] md:text-[1.4cqw] ${INK}`} />
           <span className="relative shrink-0">
             {/* Send: grey while typing, the brand gradient once there is a message, pressed on click */}
-            <motion.span
+            <motion.button
+              type="button"
+              onClick={onNext}
+              aria-label="Send"
               className="relative flex h-[8cqw] w-[8cqw] items-center justify-center overflow-hidden rounded-full bg-[#E6E5EA] text-white md:h-[3cqw] md:w-[3cqw]"
               animate={{ scale: [1, 0.84, 1] }}
               transition={{ duration: 0.28, delay: CHAT_CLICK_AT, times: [0, 0.4, 1] }}
@@ -495,7 +498,7 @@ function HalftoneScene() {
                 transition={{ duration: 0.25, delay: CHAT_TYPED_AT }}
               />
               <ArrowUp aria-hidden="true" className="relative h-[50%] w-[50%]" />
-            </motion.span>
+            </motion.button>
             {/* The pointer glides in and clicks */}
             <motion.span
               aria-hidden="true"
@@ -606,7 +609,141 @@ function LogoScene() {
   );
 }
 
-const SCENES = [IntroScene, SentenceScene, CardScene, HeatmapScene, LogoScene, HalftoneScene];
+/* 7 · The answer: a party popper shakes, bursts, and the gift flies out of it. */
+const POP_AT = 0.65;
+/** Mostly the brand purples, lifted by the Contact Us timeline's blue, lime and orange. */
+const CONFETTI_COLORS = ["#6D54F1", "#8E79E8", "#C9BCFB", "#4C38BE", "#74C0FC", "#D8F28C", "#FF922B"];
+const CONFETTI_COUNT = 130;
+
+function Confetti() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    // offset sizes, so the dialog's own scaling never skews the measurement
+    const W = canvas.offsetWidth;
+    const H = canvas.offsetHeight;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.scale(dpr, dpr);
+
+    // Everything leaves the popper's mouth (the popper is centred, 15% of the width tall, 34% on phones)
+    const mouthY = H / 2 - (W > H ? 0.15 : 0.34) * W * 0.4;
+    const unit = Math.min(W, H);
+    const pieces = Array.from({ length: CONFETTI_COUNT }, (_, i) => {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.3;
+      const speed = H * (0.7 + Math.random() * 1.5);
+      return {
+        x: W / 2,
+        y: mouthY,
+        vx: Math.cos(angle) * speed * (W > H ? 1.5 : 0.7),
+        vy: Math.sin(angle) * speed,
+        size: unit * (0.012 + Math.random() * 0.012),
+        round: i % 4 === 0,
+        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+        spin: Math.random() * Math.PI * 2,
+        spinSpeed: (Math.random() - 0.5) * 14,
+      };
+    });
+
+    let frame = 0;
+    let last = 0;
+    const draw = (now: number) => {
+      const dt = last ? Math.min(0.033, (now - last) / 1000) : 0;
+      last = now;
+      ctx.clearRect(0, 0, W, H);
+      let falling = false;
+      for (const piece of pieces) {
+        const drag = Math.exp(-1.9 * dt);
+        piece.vx *= drag;
+        piece.vy = piece.vy * drag + H * 0.75 * dt;
+        piece.x += piece.vx * dt;
+        piece.y += piece.vy * dt;
+        piece.spin += piece.spinSpeed * dt;
+        if (piece.y > H + piece.size * 2) continue;
+        falling = true;
+        ctx.save();
+        ctx.translate(piece.x, piece.y);
+        ctx.rotate(piece.spin * 0.5);
+        ctx.scale(1, Math.cos(piece.spin)); // the flutter of paper turning over
+        ctx.fillStyle = piece.color;
+        if (piece.round) {
+          ctx.beginPath();
+          ctx.arc(0, 0, piece.size * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-piece.size / 2, -piece.size * 0.3, piece.size, piece.size * 0.6);
+        }
+        ctx.restore();
+      }
+      if (falling) frame = requestAnimationFrame(draw);
+    };
+    const timer = window.setTimeout(() => {
+      frame = requestAnimationFrame(draw);
+    }, POP_AT * 1000);
+    return () => {
+      window.clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />;
+}
+
+function PopperScene() {
+  return (
+    <motion.div {...sceneMotion} className="absolute inset-0">
+      <Confetti />
+
+      {/* The gift, thrown up out of the popper */}
+      <motion.div
+        className="absolute inset-x-0 bottom-[48%] origin-bottom text-center"
+        initial={{ opacity: 0, scale: 0.2, y: "45%" }}
+        animate={{ opacity: 1, scale: 1, y: "0%" }}
+        transition={{ duration: 0.75, delay: POP_AT + 0.05, ease: [0.22, 1.35, 0.36, 1], opacity: { duration: 0.2, delay: POP_AT + 0.05 } }}
+      >
+        <p className={`text-[4.4cqw] font-light tracking-[-0.01em] md:text-[1.8cqw] ${INK}`}>You get a</p>
+        <p className="text-[30cqw] font-medium leading-[1.05] tracking-[-0.05em] md:text-[13cqw]">
+          <span className={`px-[0.06em] ${GRADIENT_TEXT}`}>free</span>
+        </p>
+        <p className={`text-[8.4cqw] font-light leading-[1.15] tracking-[-0.03em] md:text-[4.4cqw] ${INK}`}>first consultation.</p>
+      </motion.div>
+
+      {/* The popper: pops in, shakes, then kicks back down as it goes off */}
+      <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+        <motion.div
+          initial={{ y: "0%" }}
+          animate={{ y: "75%" }}
+          transition={{ duration: 0.6, delay: POP_AT, ease: EASE }}
+        >
+          <motion.div
+            className="origin-bottom"
+            initial={{ opacity: 0, scale: 0.4 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.3, ease: [0.34, 1.56, 0.64, 1] }}
+          >
+            <motion.svg
+              viewBox="0 0 100 130"
+              className="h-[34cqw] w-auto origin-bottom drop-shadow-[0_14px_22px_rgba(57,47,111,.28)] md:h-[15cqw]"
+              animate={{ rotate: [0, -8, 8, -10, 10, 0] }}
+              transition={{ duration: 0.4, delay: POP_AT - 0.4, ease: "easeInOut" }}
+            >
+              <path d="M8 22 50 128 92 22Z" fill="#6D54F1" />
+              <path d="M14.3 37.9 79.4 53.8 73.1 69.7 20.6 53.8Z" fill="#C9BCFB" />
+              <path d="M26.9 69.7 66.8 85.6 60.5 101.5 33.2 85.6Z" fill="#C9BCFB" />
+              <ellipse cx="50" cy="22" rx="42" ry="12" fill="#392F6F" stroke="#8E79E8" strokeWidth="4" />
+            </motion.svg>
+          </motion.div>
+        </motion.div>
+      </div>
+    </motion.div>
+  );
+}
+
+/** A scene may call onNext to cut to the next one early. */
+const SCENES: ComponentType<{ onNext: () => void }>[] = [IntroScene, SentenceScene, CardScene, HeatmapScene, LogoScene, HalftoneScene, PopperScene];
 
 /* Each scene sits on its own soft gradient, crossfading as the film cuts. */
 const BACKDROPS = {
@@ -616,7 +753,7 @@ const BACKDROPS = {
   end: "bg-[radial-gradient(90%_75%_at_100%_100%,#DDD5FA_0%,rgba(221,213,250,0)_70%),linear-gradient(160deg,#F8F6FF_0%,#FFFFFF_50%,#F1EEFF_100%)]",
 } as const;
 type Backdrop = keyof typeof BACKDROPS;
-const SCENE_BACKDROPS: Backdrop[] = ["rise", "soft", "brand", "soft", "soft", "soft"];
+const SCENE_BACKDROPS: Backdrop[] = ["rise", "soft", "brand", "soft", "soft", "soft", "soft"];
 /** The scene whose backdrop is the full brand gradient, where the top bar and timeline turn white. */
 const BRAND_SCENE = 2;
 
@@ -655,7 +792,7 @@ function BookButton({ page, onBookFromHome, onBookOnContact }: { page: Anniversa
 /**
  * The 3rd-anniversary pop-up, on the home page and on Contact Us: a short, light, launch-style
  * film (a selection-box title, a sentence with changing endings and widgets, a product card, an
- * activity grid, an ASCII 3 with decoding terminal lines, the logo and address), running along a
+ * activity grid, the logo and address, a chat question, a party popper with the answer), running along a
  * 2023 to 2026 timeline, that lands on the offer: a free first consultation. 16:9 on wider screens,
  * 9:16 on phones.
  */
@@ -795,7 +932,7 @@ export function AnniversaryPopup({ page }: { page: AnniversaryPage }) {
 
                 {/* The film */}
                 <AnimatePresence mode="wait">
-                  {Scene && <Scene key={`${take}-${current}`} />}
+                  {Scene && <Scene key={`${take}-${current}`} onNext={() => setScene(current + 1)} />}
                 </AnimatePresence>
 
                 {/* The end card: the offer, and the anniversary numeral */}
