@@ -2,6 +2,7 @@
 // and put back "gap-6 lg:grid-cols-2 lg:gap-8" on the grid.
 // import ContactInquiryForm from "@/components/contact/ContactInquiryForm";
 import ContactBookingPanel from "@/components/contact/ContactBookingPanel";
+import { AnniversaryPopup } from "@/components/home/AnniversaryPopup";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -17,6 +18,8 @@ export default function ContactPage() {
         {/* <ContactInquiryForm /> */}
         <ContactBookingPanel />
       </div>
+      {/* 3rd anniversary: free first consultation (remembered separately from the home page) */}
+      <AnniversaryPopup page="contact" />
     </div>
   );
 }

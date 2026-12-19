@@ -4,47 +4,69 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { X } from "lucide-react";
-import { PillLink } from "@/components/ui/PillLink";
+import { PillArrow, PillLink, pillClassName } from "@/components/ui/PillLink";
 
-/** Once a visitor closes the pop-up or books, it stays away for good. */
-const STORAGE_KEY = "anniversary-4y-dismissed";
+type AnniversaryPage = "home" | "contact";
+
+/** Each page remembers on its own when the pop-up was closed there, so closing it on the home
+    page doesn't stop it reappearing on Contact Us. */
+const storageKey = (page: AnniversaryPage) => `anniversary-3y-dismissed-${page}`;
 /** The offer stops showing after this date, so the pop-up retires on its own. */
 const OFFER_ENDS = new Date("2027-01-31T23:59:59");
-/** Let the hero settle before the pop-up arrives. */
+/** Let the page settle before the pop-up arrives. */
 const OPEN_DELAY_MS = 2200;
+/** Where the Contact Us pop-up's button scrolls to: the booking calendar panel. */
+const BOOKING_ID = "booking";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-const dismissedBefore = () => {
+const dismissedBefore = (page: AnniversaryPage) => {
   try {
-    return localStorage.getItem(STORAGE_KEY) === "1";
+    return localStorage.getItem(storageKey(page)) === "1";
   } catch {
     return false;
   }
 };
 
+const remember = (...pages: AnniversaryPage[]) => {
+  try {
+    pages.forEach((page) => localStorage.setItem(storageKey(page), "1"));
+  } catch {
+    /* private mode: it will just show again next visit */
+  }
+};
+
 /**
- * The 4th-anniversary pop-up on the home page: four years of 21 Spheres, and a free first
- * consultation to celebrate. Built on the site's card recipe (grey frame, white-to-lilac sheet).
+ * The 3rd-anniversary pop-up, on the home page and on Contact Us: three years of 21 Spheres, and a
+ * free first consultation to celebrate. Built on the site's card recipe (grey frame, white-to-lilac sheet).
  */
-export function AnniversaryPopup() {
+export function AnniversaryPopup({ page }: { page: AnniversaryPage }) {
   const [open, setOpen] = useState(false);
   const ctaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (dismissedBefore() || Date.now() > OFFER_ENDS.getTime()) return;
+    if (dismissedBefore(page) || Date.now() > OFFER_ENDS.getTime()) return;
     const timer = window.setTimeout(() => setOpen(true), OPEN_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [page]);
 
   const close = useCallback(() => {
     setOpen(false);
-    try {
-      localStorage.setItem(STORAGE_KEY, "1");
-    } catch {
-      /* private mode: it will just show again next visit */
-    }
-  }, []);
+    remember(page);
+  }, [page]);
+
+  // Booking from the home page lands on Contact Us, so the pop-up doesn't greet them again there.
+  const bookFromHome = () => {
+    setOpen(false);
+    remember("home", "contact");
+  };
+
+  // On Contact Us the booking calendar is already on the page: close and glide down to it.
+  const bookOnContact = () => {
+    close();
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(BOOKING_ID)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  };
 
   // While open: Escape closes, the page behind doesn't scroll, and focus starts on the booking button.
   useEffect(() => {
@@ -54,7 +76,7 @@ export function AnniversaryPopup() {
     const root = document.documentElement;
     const previous = root.style.overflow;
     root.style.overflow = "hidden";
-    const focus = window.setTimeout(() => ctaRef.current?.querySelector("a")?.focus({ preventScroll: true }), 350);
+    const focus = window.setTimeout(() => ctaRef.current?.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true }), 350);
     return () => {
       window.removeEventListener("keydown", onKey);
       root.style.overflow = previous;
@@ -106,7 +128,7 @@ export function AnniversaryPopup() {
                   <div className="flex items-center gap-2.5 pr-10">
                     <Image src="/logo-square.png" alt="" width={28} height={28} className="h-7 w-7 object-contain" />
                     <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#573EBF] sm:text-xs">
-                      Our 4th anniversary
+                      Our 3rd anniversary
                     </span>
                   </div>
 
@@ -114,19 +136,19 @@ export function AnniversaryPopup() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.7, delay: 0.15, ease: EASE }}
-                    className="mt-5 flex items-center gap-4 sm:mt-6 sm:gap-7"
+                    className="mt-5 flex items-center gap-3 sm:mt-6 sm:gap-6"
                   >
                     <span
                       aria-hidden="true"
-                      className="shrink-0 bg-gradient-to-b from-[#6D54F1] to-[#392F6F] bg-clip-text pb-1 text-[76px] font-light leading-[0.85] tracking-[-0.06em] text-transparent sm:text-[124px]"
+                      className="shrink-0 bg-gradient-to-b from-[#6D54F1] to-[#392F6F] bg-clip-text px-[0.05em] pb-1 text-[76px] font-light leading-[0.85] tracking-normal text-transparent sm:text-[124px]"
                     >
-                      4
+                      3
                     </span>
                     <h2
                       id="anniversary-title"
                       className="border-l border-[#392F6F]/15 pl-4 text-[20px] font-light leading-[1.18] tracking-[-0.025em] text-[#19191C] sm:pl-7 sm:text-[28px]"
                     >
-                      Four years of turning ideas into <span className="font-medium">real products.</span>
+                      Three years of turning ideas into <span className="font-medium">real products.</span>
                     </h2>
                   </motion.div>
 
@@ -148,9 +170,20 @@ export function AnniversaryPopup() {
                     transition={{ duration: 0.7, delay: 0.35, ease: EASE }}
                     className="mt-7 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-5"
                   >
-                    <PillLink href="/contact" onClick={close} className="justify-between">
-                      Book your free consultation
-                    </PillLink>
+                    {page === "home" ? (
+                      <PillLink href="/contact" onClick={bookFromHome} className="justify-between">
+                        Book your free consultation
+                      </PillLink>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={bookOnContact}
+                        className={`group justify-between focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8E79E8] ${pillClassName()}`}
+                      >
+                        Book your free consultation
+                        <PillArrow />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={close}

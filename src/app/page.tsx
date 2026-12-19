@@ -24,8 +24,8 @@ export default function HomePage() {
     <div className="flex flex-col min-h-screen">
       <SectionMetadata />
 
-      {/* 4th anniversary: free first consultation */}
-      <AnniversaryPopup />
+      {/* 3rd anniversary: free first consultation */}
+      <AnniversaryPopup page="home" />
 
       {/* Hero Section matching exact reference screenshot & purple wave video */}
       <HeroSection />

@@ -36,6 +36,7 @@ export default function ContactBookingPanel() {
 
   return (
     <section
+      id="booking"
       aria-label="Book a call"
       className="flex w-full scroll-mt-20 flex-col overflow-hidden rounded-[22px] border border-black/15 bg-white shadow-[0_18px_50px_rgba(0,0,0,.14)]"
     >
