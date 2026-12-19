@@ -30,14 +30,24 @@ function loadMessages(): Message[] {
   }
 }
 
-/** The assistant's mark: a small lavender sphere, lit from the top left. */
-function Orb({ className = "" }: { className?: string }) {
+/** The assistant's mark: a small lavender sphere, lit from the top left, holding a smiling chat
+    bubble. The header's copy carries a small green dot to say the assistant is online. */
+function Orb({ className = "", online = false }: { className?: string; online?: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`relative block shrink-0 rounded-full bg-[radial-gradient(circle_at_32%_28%,#E4DAFF_0%,#9D85F2_34%,#7057D9_62%,#3D2B94_100%)] shadow-[inset_0_-2px_6px_rgba(30,15,80,.35),0_2px_8px_rgba(90,67,192,.35)] ${className}`}
+      className={`relative flex shrink-0 items-center justify-center rounded-full bg-[radial-gradient(circle_at_32%_28%,#E4DAFF_0%,#9D85F2_34%,#7057D9_62%,#3D2B94_100%)] shadow-[inset_0_-2px_6px_rgba(30,15,80,.35),0_2px_8px_rgba(90,67,192,.35)] ${className}`}
     >
       <span className="absolute left-[22%] top-[16%] h-[22%] w-[30%] rounded-full bg-white/60 blur-[1.5px]" />
+      <svg viewBox="0 0 24 24" className="relative h-[60%] w-[60%] drop-shadow-[0_1px_1px_rgba(30,15,80,.25)]">
+        {/* A rounded speech bubble with its tail at the bottom left, and a smile */}
+        <path
+          fill="#FFFFFF"
+          d="M8.5 4.5h7a3.5 3.5 0 0 1 3.5 3.5v5.5a3.5 3.5 0 0 1-3.5 3.5H9.6l-2.9 2.6a.6.6 0 0 1-1-.45V16.4A3.5 3.5 0 0 1 5 13.5V8a3.5 3.5 0 0 1 3.5-3.5Z"
+        />
+        <path d="M9.2 11.4q2.8 2.3 5.6 0" fill="none" stroke="#6D54F1" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+      {online && <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-[#34C77B] ring-2 ring-white" />}
     </span>
   );
 }
@@ -316,7 +326,7 @@ export function ChatAssistant() {
           >
             {/* Header */}
             <div className="flex items-center gap-3 border-b border-[#2A2A2E]/[0.07] px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))] sm:pt-3">
-              <Orb className="h-9 w-9" />
+              <Orb className="h-9 w-9" online />
               <div className="min-w-0 flex-1">
                 <p className="text-[15px] font-medium leading-tight tracking-[-0.01em] text-[#171717]">{ASSISTANT_NAME}</p>
                 <p className="mt-0.5 truncate text-[12px] text-[#2A2A2E]/55">AI assistant</p>
