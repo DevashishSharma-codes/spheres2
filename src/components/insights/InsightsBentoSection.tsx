@@ -15,7 +15,7 @@ type Icon = ComponentType<{ className?: string; strokeWidth?: number }>;
 type Tone = "dark" | "light";
 const TILE_BASE = "group relative min-w-0 overflow-hidden rounded-2xl";
 const TILE: Record<Tone, string> = {
-  light: `${TILE_BASE} border border-white/80 bg-gradient-to-b from-white/85 via-white/65 to-[#E9E9EF]/70 backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,.9),0_1px_2px_rgba(40,30,90,.05),0_16px_36px_-18px_rgba(60,45,140,.28)]`,
+  light: `${TILE_BASE} border border-white/80 bg-gradient-to-b from-white/90 via-white/80 to-white/75 backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,.9),0_1px_2px_rgba(40,30,90,.05),0_16px_36px_-18px_rgba(60,45,140,.28)]`,
   dark: `${TILE_BASE} border border-black/60 bg-gradient-to-b from-[#26262B] to-[#18181C] shadow-[0_1px_2px_rgba(0,0,0,.2),0_18px_36px_-16px_rgba(0,0,0,.5)]`,
 };
 const EYEBROW_TONE: Record<Tone, string> = { light: "text-[#6049C9]", dark: "text-[#B9A8FF]" };
@@ -75,11 +75,16 @@ const STAGE_STYLE = {
 const GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
 
-/** The light counterpart: soft white fading to pale grey, with the same light, grain and edge. */
-const LIGHT_STAGE_STYLE: CSSProperties = {
-  background:
-    "linear-gradient(180deg, rgba(255,255,255,.85) 0%, rgba(247,246,252,.6) 100%)",
-};
+/** The light counterpart: a neutral grey well set into the white tile, so the inside of a card reads
+    apart from the outside and the white panels lift off it. Lines, dots and rings are tuned to the grey. */
+const LIGHT_STAGE_STYLE = {
+  "--b-line": "#B4B3BE",
+  "--b-dot": "#BDBCC6",
+  "--b-ring": "rgba(255,255,255,.75)",
+  "--b-ring-fill": "rgba(255,255,255,.3)",
+  "--b-tile-edge": "#CBCBD3",
+  background: "linear-gradient(180deg, #E4E4E8 0%, #D8D8DE 100%)",
+} as CSSProperties;
 
 /** A tile's picture area. Dark and light stages alternate across the bento; a dark stage is smoky grey glass. */
 function Stage({ className = "", tone = "light", children }: { className?: string; tone?: "dark" | "light"; children: ReactNode }) {
@@ -90,7 +95,7 @@ function Stage({ className = "", tone = "light", children }: { className?: strin
       {children}
       <div
         className="pointer-events-none absolute inset-0 rounded-xl"
-        style={{ boxShadow: dark ? "inset 0 1px 0 rgba(255,255,255,.08), inset 0 0 0 1px rgba(255,255,255,.07)" : "inset 0 1px 0 rgba(255,255,255,1), inset 0 0 0 1px rgba(60,45,140,.07)" }}
+        style={{ boxShadow: dark ? "inset 0 1px 0 rgba(255,255,255,.08), inset 0 0 0 1px rgba(255,255,255,.07)" : "inset 0 1px 3px rgba(40,40,48,.08), inset 0 0 0 1px rgba(40,40,48,.06)" }}
       />
     </div>
   );
