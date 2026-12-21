@@ -99,7 +99,7 @@ export const ABOUT_CARDS: AboutCard[] = [
       "We believe technology is only as valuable as the difference it makes. Our purpose is to help businesses overcome challenges, work through complexity and pursue opportunities that would otherwise remain out of reach. We bring together people, engineering and intelligent technology to create solutions that serve a clear purpose and deliver lasting value.",
     ],
     highlights: ["Purposeful", "Transformative", "Insightful", "Enduring"],
-    image: "/about/about_us_new/our-purpose.webp",
+    image: "/about/about_us_new/our-purpose-robot.webp",
     imageAspect: "16 / 9",
   },
   {
