@@ -943,7 +943,7 @@ export function AnniversaryPopup({ page }: { page: AnniversaryPage }) {
                       <span className="flex items-start leading-none">
                         <span className="overflow-hidden">
                           <motion.span
-                            className={`block px-[0.03em] text-[30cqw] font-extralight leading-[0.8] md:text-[22cqw] ${INK}`}
+                            className={`block px-[0.03em] text-[30cqw] font-extralight leading-[0.8] md:text-[22cqw] ${ACCENT}`}
                             initial={{ y: "100%" }}
                             animate={{ y: "0%" }}
                             transition={{ duration: 0.9, ease: [0.7, 0, 0.2, 1] }}
@@ -951,7 +951,7 @@ export function AnniversaryPopup({ page }: { page: AnniversaryPage }) {
                             3
                           </motion.span>
                         </span>
-                        <motion.span className={`mt-[1cqw] text-[6cqw] font-light md:text-[3.4cqw] ${ACCENT}`} {...reveal(0.45)}>
+                        <motion.span className={`mt-[1cqw] text-[6cqw] font-light md:text-[3.4cqw] ${INK}`} {...reveal(0.45)}>
                           rd
                         </motion.span>
                       </span>
