@@ -69,16 +69,16 @@ function companySection(): KnowledgeSection {
       "Founded: incorporated in 2023.",
       `Founder & CEO: ${FOUNDER_LETTER.author}.`,
       `Email: ${COMPANY_EMAIL}`,
-      `Phone and WhatsApp: ${COMPANY_PHONE.label} (WhatsApp: ${COMPANY_PHONE.whatsappHref})`,
+      `Phone and WhatsApp: [${COMPANY_PHONE.label}](${COMPANY_PHONE.whatsappHref})`,
       ...COMPANY_ADDRESSES.map((address) => `${address.label}: ${address.value.replace(/\n/g, " ")}`),
       `GSTIN: ${COMPANY_GSTIN}`,
       `Trademark application number: ${COMPANY_TM_APPLICATION}`,
-      `Book a call (the "Reserve Your Architecture Sprint" calendar on /contact): ${COMPANY_BOOKING_URL}`,
-      `LinkedIn: ${COMPANY_SOCIALS.linkedin}`,
-      `Instagram: ${COMPANY_SOCIALS.instagram}`,
-      `X: ${COMPANY_SOCIALS.x}`,
-      `Facebook: ${COMPANY_SOCIALS.facebook}`,
-      "A 50-second intro video about what 21 Spheres builds is at /intro.",
+      `Book a call: the "Reserve Your Architecture Sprint" calendar on [our contact page](/contact), or directly in [our booking calendar](${COMPANY_BOOKING_URL})`,
+      `[LinkedIn](${COMPANY_SOCIALS.linkedin})`,
+      `[Instagram](${COMPANY_SOCIALS.instagram})`,
+      `[X](${COMPANY_SOCIALS.x})`,
+      `[Facebook](${COMPANY_SOCIALS.facebook})`,
+      "There is a 50-second [intro video](/intro) about what 21 Spheres builds.",
     ),
   };
 }
@@ -88,9 +88,9 @@ function siteMapSection(): KnowledgeSection {
     title: "Pages on the website",
     url: "/",
     text: lines(
-      ...NAVIGATION_ITEMS.map((item) => `${item.label}: ${item.href}`),
-      `Founder's Note: /insights/founders-note`,
-      "Intro video: /intro",
+      ...NAVIGATION_ITEMS.map((item) => `[${item.label}](${item.href})`),
+      "[Founder's Note](/insights/founders-note)",
+      "[Intro video](/intro)",
     ),
   };
 }
@@ -195,7 +195,7 @@ function serviceSections(): KnowledgeSection[] {
       SERVICES_CONTENT.overview.focus,
       "",
       ...SERVICE_CATEGORIES.map(
-        (category) => `${category.name}: ${category.description}\n${bullets(category.services.map((service) => `${service.name} (/services/${service.id}): ${service.summary}`))}`,
+        (category) => `${category.name}: ${category.description}\n${bullets(category.services.map((service) => `[${service.name}](/services/${service.id}): ${service.summary}`))}`,
       ),
     ),
   };
