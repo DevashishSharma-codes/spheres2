@@ -13,14 +13,7 @@ export function ServicesClassicCatalog() {
   return (
     <section
       id="services"
-      className="relative z-0 overflow-hidden pb-2 text-[#24232A] sm:pb-3"
-      style={{
-        background: `
-          radial-gradient(ellipse 34% 38% at 0% 18%, rgba(185, 207, 255, 0.38) 0%, transparent 100%),
-          radial-gradient(ellipse 32% 42% at 100% 48%, rgba(222, 204, 255, 0.34) 0%, transparent 100%),
-          linear-gradient(180deg, #FFFFFF 0%, #FCFCFE 58%, #FFFFFF 100%)
-        `,
-      }}
+      className="relative z-0 overflow-hidden bg-white pb-2 text-[#24232A] sm:pb-3"
     >
       <ServicesIntro stats />
       <Container wide className="relative z-10">
